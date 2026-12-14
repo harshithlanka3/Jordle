@@ -19,9 +19,6 @@ import javafx.scene.input.KeyCode;
 import java.util.Random;
 import javafx.scene.control.Alert;
 import javafx.scene.text.Font;
-// import javafx.scene.control.RadioButton;
-// import javafx.scene.control.ToggleGroup;
-// import javafx.scene.layout.VBox;
 
 /**
  * @author hlanka3
@@ -35,8 +32,7 @@ public class Jordle extends Application {
     protected GridPane grid = new GridPane();
     protected int column = 0;
     protected int row = 0;
-    protected String guess = "";
-    protected boolean isCorrect = false;
+    protected boolean gameOver = false;
     protected Label status = new Label("Try guessing a word!");
     protected Alert error = new Alert(Alert.AlertType.ERROR, "Please enter a 5-letter word.");
     protected StackPane[][] letterPaneArray = new StackPane[6][5];
@@ -88,9 +84,6 @@ public class Jordle extends Application {
         }
         mainPane.setCenter(grid);
 
-        // Choosing a random word.
-        // System.out.println(randWord);
-        // jordleLabel.setText(randWord);
 
         // Making status, instructions, and restart area.
         FlowPane flowPane = new FlowPane();
@@ -144,7 +137,7 @@ public class Jordle extends Application {
             grid.requestFocus();
         });
 
-        // Restart button implementation. FIGURE out picking a new word as well...
+        // Restart button implementation.
         restart.setOnMouseClicked(
             new EventHandler<MouseEvent>() {
                 public void handle(MouseEvent a) {
@@ -156,104 +149,54 @@ public class Jordle extends Application {
                     }
                     randInt = random.nextInt(Words.list.size());
                     randWord = Words.list.get(randInt);
-                    // System.out.println(randWord);
                     status.setText("Try guessing a word!");
                     column = 0;
                     row = 0;
-                    guess = "";
-                    isCorrect = false;
+                    gameOver = false;
                     grid.requestFocus();
                 }
             }
         );
 
-        // Dark mode and light mode.
-        // RadioButton darkMode = new RadioButton("Dark Mode");
-        // RadioButton lightMode = new RadioButton("Light Mode");
-        // ToggleGroup themeGroup = new ToggleGroup();
-        // Font themeFont = Font.font("Metro", 20);
-
-        // darkMode.setSelected(true);
-        // darkMode.setToggleGroup(themeGroup);
-        // darkMode.setStyle("-fx-text-fill: white");
-        // darkMode.setPadding(new Insets(10, 0, 10, 0));
-
-        // lightMode.setSelected(false);
-        // lightMode.setToggleGroup(themeGroup);
-        // lightMode.setStyle("-fx-text-fill: white");
-        // lightMode.setPadding(new Insets(10, 0, 10, 0));
-        
-        // VBox vbox = new VBox(10);
-        // vbox.getChildren().add(darkMode);
-        // vbox.getChildren().add(lightMode);
-        // vbox.setAlignment(Pos.CENTER);
-        // vbox.setPadding(new Insets(0, 10, 10, 0));
-        // vbox.setStyle("-fx-background-color: black");
-        
-        // mainPane.setRight(vbox);
-
-        // User input test I guess...
-        class InputHandler implements EventHandler<KeyEvent> {
-            @Override
-            public void handle(KeyEvent e) {
-                // Dealing with inputs of letter keys.
-                if (e.getCode().isLetterKey() && column < 4 && !isCorrect) {
-                    textArray[row][column].setText(e.getText().toUpperCase());
-                    column += 1;
-                } else if (e.getCode().isLetterKey() && column == 4
-                    && textArray[row][column].getText().equals("") && !isCorrect) {
-                    textArray[row][column].setText(e.getText().toUpperCase());
-                }
-    
-                // Dealing with the backspace input
-                if (e.getCode() == KeyCode.BACK_SPACE && column != 0
-                    && !textArray[row][column].getText().equals("") && !isCorrect) {
-                    textArray[row][column].setText("");
-                } else if (e.getCode() == KeyCode.BACK_SPACE && column != 0
-                    && textArray[row][column].getText().equals("") && !isCorrect) {
-                    column -= 1;
-                    textArray[row][column].setText("");
-                }
-    
-                // Dealing with input of enter.
-                if (e.getCode() == KeyCode.ENTER && !textArray[row][column].getText().equals("") && !isCorrect) {
-                    for (Text txt : textArray[row]) {
-                        guess += txt.getText();
-                    }
-                    guess = guess.toLowerCase();
-                    if (guess.equals(randWord)) {
-                        for (StackPane pane : letterPaneArray[row]) {
-                            pane.setStyle("-fx-background-color:green; -fx-border-color:gray");
-                        }
-                        status.setText("Congratulations! You have guessed the word!");
-                        isCorrect = true;
-                    } else {
-                        for (int i = 0; i < 5; i++) {
-                            if (guess.charAt(i) == randWord.charAt(i)) {
-                                letterPaneArray[row][i].setStyle("-fx-background-color:green; -fx-border-color:gray");
-                            } else if (randWord.indexOf(guess.charAt(i)) != -1) {
-                                letterPaneArray[row][i].setStyle("-fx-background-color:gold; -fx-border-color:gray");
-                            } else {
-                                letterPaneArray[row][i].setStyle("-fx-background-color:darkgray; -fx-border-color:gray");
-                            }
-                        }
-                    }
-                    if (row < 5) {
-                        guess = "";
-                        row += 1;
-                        column = 0;
-                    } else {
-                        status.setText("Game Over. The word was " + randWord);
-                        isCorrect = true;
-                    }
-                } else if (e.getCode() == KeyCode.ENTER && textArray[row][column].getText().equals("") && !isCorrect) {
-                    error.showAndWait();
-                }
-                grid.requestFocus();
+        myScene.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+            if (gameOver) {
+                return;
             }
-        }
-        InputHandler ih = new InputHandler();
-        grid.setOnKeyPressed(ih);
+            if (e.getCode().isLetterKey() && column < 5 && e.getText().matches("[A-Za-z]")) {
+                textArray[row][column++].setText(e.getText().toUpperCase(java.util.Locale.ROOT));
+            } else if (e.getCode() == KeyCode.BACK_SPACE && column > 0) {
+                textArray[row][--column].setText("");
+            } else if (e.getCode() == KeyCode.ENTER) {
+                e.consume();
+                if (column != 5) {
+                    error.showAndWait();
+                    return;
+                }
+                submitGuess();
+            }
+        });
         grid.requestFocus();
+    }
+
+    private void submitGuess() {
+        StringBuilder entry = new StringBuilder();
+        for (Text tile : textArray[row]) {
+            entry.append(tile.getText());
+        }
+        String guess = entry.toString().toLowerCase(java.util.Locale.ROOT);
+        String[] colors = Words.score(randWord, guess);
+        for (int i = 0; i < colors.length; i++) {
+            letterPaneArray[row][i].setStyle("-fx-background-color:" + colors[i] + "; -fx-border-color:gray");
+        }
+        if (guess.equals(randWord)) {
+            status.setText("Congratulations! You have guessed the word!");
+            gameOver = true;
+        } else if (row == 5) {
+            status.setText("Game Over. The word was " + randWord);
+            gameOver = true;
+        } else {
+            row++;
+            column = 0;
+        }
     }
 }
